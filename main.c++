@@ -1,207 +1,162 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
-#include <string>
-
 using namespace std;
 
-/* ================= STUDENT CLASS ================= */
 class Student {
 public:
-    string indexNumber;
     string name;
+    string index;
 
-    Student() {}
-    Student(string idx, string nm) {
-        indexNumber = idx;
-        name = nm;
+    void input() {
+        cout << "Enter student name: ";
+        cin.ignore();
+        getline(cin, name);
+
+        cout << "Enter index number: ";
+        getline(cin, index);
+    }
+
+    void display() {
+        cout << index << " - " << name << endl;
     }
 };
 
-/* ================= GLOBAL STORAGE ================= */
-vector<Student> students;
+class Attendance {
+public:
+    string index;
+    string status;   // Present, Absent, Late
+};
 
-/* ================= FILE FUNCTIONS ================= */
+vector<Student> students;
+vector<Attendance> session;
+
+/* ================= STUDENT FILE ================= */
 void saveStudents() {
     ofstream file("students.txt");
-
-    for (auto s : students) {
-        file << s.indexNumber << "," << s.name << endl;
-    }
-
+    for (auto s : students)
+        file << s.index << "," << s.name << endl;
     file.close();
 }
 
 void loadStudents() {
     ifstream file("students.txt");
-    string idx, name;
+    if (!file) return;
 
-    while (getline(file, idx, ',')) {
+    string index, name;
+    while (getline(file, index, ',')) {
         getline(file, name);
-        students.push_back(Student(idx, name));
+        students.push_back({name, index});
     }
-
     file.close();
 }
 
-/* ================= STUDENT MANAGEMENT ================= */
+/* ================= STUDENT MENU ================= */
 void registerStudent() {
-    string idx, name;
-
-    cout << "\nEnter Index Number: ";
-    cin >> idx;
-    cin.ignore();
-
-    cout << "Enter Student Name: ";
-    getline(cin, name);
-
-    students.push_back(Student(idx, name));
+    Student s;
+    s.input();
+    students.push_back(s);
     saveStudents();
-
-    cout << "Student registered successfully.\n";
+    cout << "Student registered successfully\n";
 }
 
 void viewStudents() {
-    cout << "\n--- Registered Students ---\n";
-
-    for (auto s : students) {
-        cout << s.indexNumber << " - " << s.name << endl;
-    }
+    for (auto s : students) s.display();
 }
 
 void searchStudent() {
-    string idx;
-    cout << "Enter Index Number to search: ";
-    cin >> idx;
+    string id;
+    cout << "Enter index to search: ";
+    cin >> id;
 
-    for (auto s : students) {
-        if (s.indexNumber == idx) {
-            cout << "Found: " << s.name << endl;
+    for (auto s : students)
+        if (s.index == id) {
+            s.display();
             return;
         }
-    }
-
-    cout << "Student not found.\n";
+    cout << "Student not found\n";
 }
 
-/* ================= ATTENDANCE ================= */
+/* ================= SESSION ================= */
 void createSession() {
-    string courseCode, date, filename;
-
-    cout << "Enter Course Code: ";
-    cin >> courseCode;
-
-    cout << "Enter Date (YYYY_MM_DD): ";
+    string course, date;
+    cout << "Course code: ";
+    cin >> course;
+    cout << "Date: ";
     cin >> date;
 
-    filename = "session_" + courseCode + "_" + date + ".txt";
-
-    ofstream file(filename);
-
-    for (auto s : students) {
-        file << s.indexNumber << "," << s.name << ",Absent\n";
-    }
-
-    file.close();
-
-    cout << "Session created successfully.\n";
+    session.clear();
+    cout << "Session created\n";
 }
 
 void markAttendance() {
-    string filename;
-    cout << "Enter session filename: ";
-    cin >> filename;
+    for (auto s : students) {
+        Attendance a;
+        a.index = s.index;
 
-    ifstream file(filename);
-    vector<string> records;
-    string line;
+        int choice;
+        cout << s.name << " (1=Present 2=Absent 3=Late): ";
+        cin >> choice;
 
-    while (getline(file, line)) {
-        records.push_back(line);
+        if (choice == 1) a.status = "Present";
+        else if (choice == 2) a.status = "Absent";
+        else a.status = "Late";
+
+        session.push_back(a);
     }
-    file.close();
-
-    ofstream outFile(filename);
-
-    string status;
-    for (auto rec : records) {
-        string idx = rec.substr(0, rec.find(','));
-
-        cout << "\n" << rec << endl;
-        cout << "Enter status (Present/Late/Absent): ";
-        cin >> status;
-
-        size_t pos = rec.rfind(',');
-        rec = rec.substr(0, pos + 1) + status;
-
-        outFile << rec << endl;
-    }
-
-    outFile.close();
-    cout << "Attendance updated.\n";
 }
 
-void attendanceReport() {
-    string filename;
-    cout << "Enter session filename: ";
-    cin >> filename;
+void saveSession() {
+    ofstream file("session.txt");
+    for (auto a : session)
+        file << a.index << "," << a.status << endl;
+    file.close();
+}
 
-    ifstream file(filename);
-    string line;
-
-    int present = 0, absent = 0, late = 0;
-
-    cout << "\n--- Attendance List ---\n";
-
-    while (getline(file, line)) {
-        cout << line << endl;
-
-        if (line.find("Present") != string::npos)
-            present++;
-        else if (line.find("Late") != string::npos)
-            late++;
-        else
-            absent++;
+void report() {
+    int p=0,a=0,l=0;
+    for (auto s : session) {
+        cout << s.index << " - " << s.status << endl;
+        if (s.status=="Present") p++;
+        else if (s.status=="Absent") a++;
+        else l++;
     }
 
-    file.close();
-
-    cout << "\nSummary:\n";
-    cout << "Present: " << present << endl;
-    cout << "Late: " << late << endl;
-    cout << "Absent: " << absent << endl;
+    cout << "\nSummary\n";
+    cout << "Present: " << p << endl;
+    cout << "Absent: " << a << endl;
+    cout << "Late: " << l << endl;
 }
 
 /* ================= MAIN MENU ================= */
 int main() {
     loadStudents();
-
     int choice;
 
     do {
-        cout << "\n===== DIGITAL ATTENDANCE SYSTEM =====\n";
-        cout << "1. Register Student\n";
-        cout << "2. View Students\n";
-        cout << "3. Search Student\n";
-        cout << "4. Create Attendance Session\n";
-        cout << "5. Mark Attendance\n";
-        cout << "6. Attendance Report\n";
+        cout << "\n==== DIGITAL ATTENDANCE SYSTEM ====\n";
+        cout << "1. Register student\n";
+        cout << "2. View students\n";
+        cout << "3. Search student\n";
+        cout << "4. Create session\n";
+        cout << "5. Mark attendance\n";
+        cout << "6. Save session\n";
+        cout << "7. Report\n";
         cout << "0. Exit\n";
-        cout << "Enter choice: ";
+        cout << "Choice: ";
         cin >> choice;
 
-        switch (choice) {
-        case 1: registerStudent(); break;
-        case 2: viewStudents(); break;
-        case 3: searchStudent(); break;
-        case 4: createSession(); break;
-        case 5: markAttendance(); break;
-        case 6: attendanceReport(); break;
-        case 0: cout << "Exiting...\n"; break;
-        default: cout << "Invalid choice.\n";
+        switch(choice) {
+            case 1: registerStudent(); break;
+            case 2: viewStudents(); break;
+            case 3: searchStudent(); break;
+            case 4: createSession(); break;
+            case 5: markAttendance(); break;
+            case 6: saveSession(); break;
+            case 7: report(); break;
         }
 
-    } while (choice != 0);
+    } while(choice!=0);
 
     return 0;
 }
